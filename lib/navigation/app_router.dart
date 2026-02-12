@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+
+import '../services/platform_bridge.dart';
+import '../state/app_state.dart';
+import '../screens/onboarding_screen.dart';
+import '../screens/home_dashboard_screen.dart';
+import '../screens/pause_screen.dart';
+
+/// Determines the initial route and handles mid-session navigation
+/// when the AccessibilityService pushes a new blocked app.
+class AppRouter {
+  final PlatformBridge _bridge;
+  final AppState _appState;
+
+  AppRouter({
+    required PlatformBridge bridge,
+    required AppState appState,
+  })  : _bridge = bridge,
+        _appState = appState;
+
+  /// Determines the initial screen based on launch source.
+  ///
+  /// Called once during app startup with retry logic for cold starts.
+  Future<Widget> getInitialScreen() async {
+    // 1. Check onboarding
+    if (!_appState.isOnboardingCompleted) {
+      return const OnboardingScreen();
+    }
+
+    // 2. Check if launched from AccessibilityService
+    final blockedApp = await _bridge.getBlockedApp();
+    if (blockedApp != null && blockedApp.isNotEmpty) {
+      return PauseScreen(blockedAppPackage: blockedApp);
+    }
+
+    // 3. Manual launch → dashboard
+    return const HomeDashboardScreen();
+  }
+
+  /// Sets up the listener for mid-session blocked app pushes from native.
+  ///
+  /// When the AccessibilityService triggers onNewIntent while the app is
+  /// already running, this navigates to the pause flow.
+  void setupNewBlockedAppListener(GlobalKey<NavigatorState> navigatorKey) {
+    _bridge.onNewBlockedApp = (packageName) {
+      final navigator = navigatorKey.currentState;
+      if (navigator != null) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => PauseScreen(blockedAppPackage: packageName),
+          ),
+          (route) => false, // Remove all previous routes
+        );
+      }
+    };
+  }
+}
