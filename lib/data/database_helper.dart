@@ -181,8 +181,8 @@ class DatabaseHelper {
   // ---------------------------------------------------------------------------
 
   /// Returns the number of consecutive days (ending today or yesterday)
-  /// where the user resisted at least once.
-  Future<int> getMindfulDaysStreak() async {
+  /// where the user resisted at least once OR didn't open any restricted apps.
+  Future<int> getMindfulDaysStreak({bool hasProtectedApps = false}) async {
     if (kIsWeb) return 0;
     final db = await database;
     final today = DateTime.now();
@@ -194,18 +194,29 @@ class DatabaseHelper {
       final endOfDay = startOfDay.add(const Duration(days: 1));
 
       final result = await db.rawQuery(
-        'SELECT COUNT(*) as cnt FROM $_tableEvents '
-        'WHERE wasResisted = 1 AND timestamp >= ? AND timestamp < ?',
+        'SELECT '
+        '  SUM(CASE WHEN wasResisted = 1 THEN 1 ELSE 0 END) as resistedCount, '
+        '  COUNT(*) as totalCount '
+        'FROM $_tableEvents '
+        'WHERE timestamp >= ? AND timestamp < ?',
         [startOfDay.millisecondsSinceEpoch, endOfDay.millisecondsSinceEpoch],
       );
-      final count = Sqflite.firstIntValue(result) ?? 0;
+      
+      final row = result.first;
+      final resistedCount = (row['resistedCount'] as int?) ?? 0;
+      final totalCount = (row['totalCount'] as int?) ?? 0;
 
-      if (count > 0) {
+      bool isMindfulDay = false;
+      if (resistedCount > 0) {
+        isMindfulDay = true; // Rule 1: Resisted at least once
+      } else if (totalCount == 0 && hasProtectedApps) {
+        isMindfulDay = true; // Rule 2: No restricted apps opened at all
+      }
+
+      if (isMindfulDay) {
         streak++;
       } else if (i == 0) {
         // Today has no resists yet — check if it's still early; don't break streak
-        // If it's past noon and no resists, streak might be broken, but we give
-        // benefit of the doubt for today.
         continue;
       } else {
         break;

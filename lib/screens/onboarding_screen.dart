@@ -89,9 +89,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: size,
                     ),
                     _buildPage(
-                      title: 'Your Privacy',
+                      title: 'Accessibility Permission',
                       subtitle:
-                          'Accessibility Service is only used to detect app launches. Your data stays private on your device — always.',
+                          'Pause requires the Accessibility Service permission to detect when you open restricted apps so it can show you the mindful breathing exercise.\n\nWe do not collect, store, or share your screen content or personal data.',
                       icon: '🔒',
                       baseWidth: baseWidth,
                       size: size,

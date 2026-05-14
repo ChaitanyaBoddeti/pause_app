@@ -181,7 +181,10 @@ class AppState extends ChangeNotifier {
   Future<void> refreshStats() async {
     _todayStats = await _db.getStatsForDate();
     _weeklyStats = await _db.getWeeklyStats();
-    _mindfulDaysStreak = await _db.getMindfulDaysStreak();
+    
+    final hasEnabledApps = _protectedApps.any((a) => a.isEnabled);
+    _mindfulDaysStreak = await _db.getMindfulDaysStreak(hasProtectedApps: hasEnabledApps);
+    
     _allTimeBestResist = await _db.getAllTimeBestResistCount();
     _weeklyComparison = await _db.getComparisonPercentage();
     notifyListeners();
