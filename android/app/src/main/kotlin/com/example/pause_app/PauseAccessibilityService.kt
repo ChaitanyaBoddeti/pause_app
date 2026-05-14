@@ -63,9 +63,9 @@ class PauseAccessibilityService : AccessibilityService() {
 
         Log.d(TAG, "Intercepting $packageName — launching pause flow")
 
-        // Launch MainActivity with blocked_app extra
-        val intent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        // Launch InterventionActivity with blocked_app extra
+        val intent = Intent(this, InterventionActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra("blocked_app", packageName)
         }
         startActivity(intent)

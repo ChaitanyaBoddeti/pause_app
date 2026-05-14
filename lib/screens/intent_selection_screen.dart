@@ -9,10 +9,39 @@ import '../state/app_state.dart';
 ///
 /// Shows today's stats and intent breakdown. After selection,
 /// records the event, starts the cooldown, and auto-opens the blocked app.
-class IntentSelectionScreen extends StatelessWidget {
+class IntentSelectionScreen extends StatefulWidget {
   final String blockedAppPackage;
 
   const IntentSelectionScreen({super.key, required this.blockedAppPackage});
+
+  @override
+  State<IntentSelectionScreen> createState() => _IntentSelectionScreenState();
+}
+
+class _IntentSelectionScreenState extends State<IntentSelectionScreen> with WidgetsBindingObserver {
+  bool _hasResponded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && !_hasResponded) {
+      _hasResponded = true;
+      if (mounted) {
+        context.read<AppState>().recordResist(widget.blockedAppPackage);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +57,10 @@ class IntentSelectionScreen extends StatelessWidget {
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
 
-        // Pressing back on intent screen also counts as resist
-        appState.recordResist(blockedAppPackage);
+        if (!_hasResponded) {
+          _hasResponded = true;
+          appState.recordResist(widget.blockedAppPackage);
+        }
         bridge.triggerHome();
       },
       child: Scaffold(
@@ -152,11 +183,13 @@ class IntentSelectionScreen extends StatelessWidget {
     AppState appState,
     PlatformBridge bridge,
   ) async {
+    _hasResponded = true;
+
     // 1. Record the interception event
-    await appState.recordProceeded(blockedAppPackage, reason);
+    await appState.recordProceeded(widget.blockedAppPackage, reason);
 
     // 2. Set cooldown on native side BEFORE opening the app
-    await bridge.markAppAllowed(blockedAppPackage);
+    await bridge.markAppAllowed(widget.blockedAppPackage);
 
     // 3. Close this screen
     if (context.mounted) {
@@ -164,7 +197,7 @@ class IntentSelectionScreen extends StatelessWidget {
     }
 
     // 4. Open the blocked app
-    await bridge.openApp(blockedAppPackage);
+    await bridge.openApp(widget.blockedAppPackage);
   }
 
   Widget _buildStatRow(String label, int count, double baseWidth) {

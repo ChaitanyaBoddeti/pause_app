@@ -27,7 +27,7 @@ class PauseScreen extends StatefulWidget {
 }
 
 class _PauseScreenState extends State<PauseScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   // Breathing animation
   late AnimationController _breathController;
   late Animation<double> _breathAnimation;
@@ -41,9 +41,12 @@ class _PauseScreenState extends State<PauseScreen>
   // Quote
   late String _quote;
 
+  bool _hasResponded = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     final appState = context.read<AppState>();
     _remainingSeconds = appState.pauseDurationSeconds;
@@ -111,6 +114,7 @@ class _PauseScreenState extends State<PauseScreen>
 
   void _navigateToIntent() {
     if (!mounted) return;
+    _hasResponded = true;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => IntentSelectionScreen(
@@ -122,9 +126,20 @@ class _PauseScreenState extends State<PauseScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _breathController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && !_hasResponded) {
+      _hasResponded = true;
+      if (mounted) {
+        context.read<AppState>().recordResist(widget.blockedAppPackage);
+      }
+    }
   }
 
   @override
@@ -135,7 +150,8 @@ class _PauseScreenState extends State<PauseScreen>
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        if (_remainingSeconds > 0) {
+        if (!_hasResponded && _remainingSeconds > 0) {
+          _hasResponded = true;
           _timer?.cancel();
           context.read<AppState>().recordResist(widget.blockedAppPackage);
         }
@@ -169,7 +185,6 @@ class _PauseScreenState extends State<PauseScreen>
                         'assets/logo.png',
                         width: 36,
                         height: 36,
-                        color: Colors.white.withValues(alpha: 0.85),
                       ),
                       const SizedBox(height: 6),
                       Text(
