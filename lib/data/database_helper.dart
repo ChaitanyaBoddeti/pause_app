@@ -188,9 +188,24 @@ class DatabaseHelper {
     final today = DateTime.now();
     int streak = 0;
 
+    final firstEventResult = await db.rawQuery('SELECT MIN(timestamp) as minTs FROM $_tableEvents');
+    final minTs = firstEventResult.first['minTs'] as int?;
+    
+    final firstEventDate = minTs != null 
+        ? DateTime.fromMillisecondsSinceEpoch(minTs) 
+        : DateTime(today.year, today.month, today.day);
+    
+    final startOfFirstEventDate = DateTime(firstEventDate.year, firstEventDate.month, firstEventDate.day);
+
     for (int i = 0; i < 365; i++) {
       final date = today.subtract(Duration(days: i));
       final startOfDay = DateTime(date.year, date.month, date.day);
+      
+      // Do not count days before the first recorded event (or today if no events)
+      if (startOfDay.isBefore(startOfFirstEventDate)) {
+        break;
+      }
+
       final endOfDay = startOfDay.add(const Duration(days: 1));
 
       final result = await db.rawQuery(

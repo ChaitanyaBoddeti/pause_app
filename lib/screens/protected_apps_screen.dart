@@ -5,7 +5,7 @@ import '../app_theme.dart';
 import '../models/protected_app.dart';
 import '../state/app_state.dart';
 import '../services/platform_bridge.dart';
-import 'home_dashboard_screen.dart';
+import 'main_scaffold_screen.dart';
 
 /// Screen for selecting which installed apps should be protected.
 ///
@@ -132,7 +132,7 @@ class _ProtectedAppsScreenState extends State<ProtectedAppsScreen> {
         // If coming from onboarding, we can't pop (since we pushedReplacement from onboarding)
         // Navigate to dashboard
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeDashboardScreen()),
+          MaterialPageRoute(builder: (_) => const MainScaffoldScreen()),
         );
       } else {
         Navigator.of(context).pop();
