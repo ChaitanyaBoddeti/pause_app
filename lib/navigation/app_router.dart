@@ -37,21 +37,33 @@ class AppRouter {
     return const HomeDashboardScreen();
   }
 
-  /// Sets up the listener for mid-session blocked app pushes from native.
-  ///
-  /// When the AccessibilityService triggers onNewIntent while the app is
-  /// already running, this navigates to the pause flow.
-  void setupNewBlockedAppListener(GlobalKey<NavigatorState> navigatorKey) {
-    _bridge.onNewBlockedApp = (packageName) {
+  /// Sets up listeners for native events (blocked app, manual launch).
+  void setupMethodChannelListeners(GlobalKey<NavigatorState> navigatorKey) {
+    _bridge.methodChannel.setMethodCallHandler((call) async {
       final navigator = navigatorKey.currentState;
-      if (navigator != null) {
-        navigator.pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => PauseScreen(blockedAppPackage: packageName),
-          ),
-          (route) => false, // Remove all previous routes
-        );
+      if (navigator == null) return;
+
+      switch (call.method) {
+        case 'onNewBlockedApp':
+          final packageName = call.arguments as String;
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (_) => PauseScreen(blockedAppPackage: packageName),
+            ),
+            (route) => false,
+          );
+          break;
+
+        case 'navigateToDashboard':
+          // User manually launched the app while an intervention was active
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (_) => const HomeDashboardScreen(),
+            ),
+            (route) => false,
+          );
+          break;
       }
-    };
+    });
   }
 }

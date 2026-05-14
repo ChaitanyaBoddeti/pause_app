@@ -75,7 +75,7 @@ class _MindfulPauseAppState extends State<MindfulPauseApp> {
   void initState() {
     super.initState();
     // Set up mid-session navigation for onNewIntent pushes
-    widget.router.setupNewBlockedAppListener(_navigatorKey);
+    widget.router.setupMethodChannelListeners(_navigatorKey);
   }
 
   @override

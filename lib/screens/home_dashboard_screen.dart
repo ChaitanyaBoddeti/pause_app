@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import 'package:intl/intl.dart';
@@ -24,7 +25,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    // Refresh stats and check accessibility service on each visit
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final appState = context.read<AppState>();
       appState.refreshStats();
@@ -34,231 +34,233 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     final appState = context.watch<AppState>();
     final size = MediaQuery.of(context).size;
     final baseWidth = size.width.clamp(320.0, 600.0);
     final today = appState.todayStats;
 
+    // Calculate success rate
+    final total = today.totalInterceptions;
+    final successRate =
+        total > 0 ? (today.resistedCount / total * 100).toInt() : 0;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
-        systemNavigationBarColor: Colors.white,
+        systemNavigationBarColor: AppTheme.offWhite,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: baseWidth * 0.07,
-              vertical: size.height * 0.03,
+            padding: EdgeInsets.fromLTRB(
+              baseWidth * 0.06,
+              size.height * 0.02,
+              baseWidth * 0.06,
+              size.height * 0.05,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Accessibility warning banner
-                if (!appState.isAccessibilityEnabled)
-                  _buildWarningBanner(context, baseWidth),
-
-                // Header
-                Text(
-                  'Your Attention',
-                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                    fontSize: baseWidth * 0.085,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "You're in control today.",
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontSize: baseWidth * 0.042,
-                  ),
-                ),
-
-                SizedBox(height: size.height * 0.025),
-
-                // Quick stats row
+                // Header Row — Logo + Brand Name + Settings
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      child: _StatTile(
-                        label: 'Resisted',
-                        value: today.resistedCount.toString(),
-                        baseWidth: baseWidth,
-                      ),
+                    Row(
+                      children: [
+                        Image.asset(
+                          'assets/logo.png',
+                          width: 32,
+                          height: 32,
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '|| Pause',
+                              style: GoogleFonts.inter(
+                                fontSize: baseWidth * 0.055,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.softBlack,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            Text(
+                              'Mindful Screen Time',
+                              style: GoogleFonts.inter(
+                                fontSize: baseWidth * 0.03,
+                                fontWeight: FontWeight.w400,
+                                color: AppTheme.textGray,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _StatTile(
-                        label: 'Proceeded',
-                        value: today.proceededCount.toString(),
-                        baseWidth: baseWidth,
+                    IconButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const SettingsScreen()),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _StatTile(
-                        label: 'Total',
-                        value: today.totalInterceptions.toString(),
-                        baseWidth: baseWidth,
-                      ),
+                      icon: const Icon(Icons.settings_outlined),
+                      color: AppTheme.softBlack,
                     ),
                   ],
                 ),
-
                 SizedBox(height: size.height * 0.02),
 
-                // Streaks section
+                // Accessibility Warning
+                if (!appState.isAccessibilityEnabled)
+                  _buildWarningBanner(context, baseWidth),
+
+                // Hero Card: Today's Resists
                 Container(
-                  padding: EdgeInsets.all(baseWidth * 0.05),
-                  decoration: AppTheme.cardDecoration,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: AppTheme.softBlack,
+                    borderRadius: BorderRadius.circular(32),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.softBlack.withValues(alpha: 0.2),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Streaks',
-                        style: TextStyle(
-                          fontSize: baseWidth * 0.042,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.softBlack,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Today\'s Focus',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              fontSize: baseWidth * 0.038,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Icon(
+                            Icons.shield_outlined,
+                            color: Colors.white.withValues(alpha: 0.5),
+                            size: 20,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      _buildStreakRow(
-                        '📅 Mindful days',
-                        '${appState.mindfulDaysStreak} days',
-                        baseWidth,
-                      ),
-                      _buildStreakRow(
-                        '🔥 Today\'s resists',
-                        today.resistedCount.toString(),
-                        baseWidth,
-                      ),
-                      _buildStreakRow(
-                        '🏆 All-time best',
-                        '${appState.allTimeBestResist} in a day',
-                        baseWidth,
+                      const SizedBox(height: 16),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            today.resistedCount.toString(),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: baseWidth * 0.16, // Big hero number
+                              fontWeight: FontWeight.w700,
+                              height: 1.0,
+                              letterSpacing: -2,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              'interventions\nresisted',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                fontSize: baseWidth * 0.035,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
 
-                SizedBox(height: size.height * 0.02),
+                SizedBox(height: size.height * 0.03),
 
-                // Weekly trend (simple bar view)
-                if (appState.weeklyStats.isNotEmpty)
-                  Container(
-                    padding: EdgeInsets.all(baseWidth * 0.05),
-                    decoration: AppTheme.cardDecoration,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'This Week',
-                              style: TextStyle(
-                                fontSize: baseWidth * 0.042,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.softBlack,
-                                ),
-                            ),
-                            if (appState.weeklyComparison != null)
-                              Text(
-                                '${appState.weeklyComparison! >= 0 ? '+' : ''}${appState.weeklyComparison!.toStringAsFixed(0)}% vs last week',
-                                style: TextStyle(
-                                  fontSize: baseWidth * 0.032,
-                                  color: appState.weeklyComparison! <= 0
-                                      ? Colors.green.shade700
-                                      : Colors.red.shade700,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        _buildWeeklyBars(appState, baseWidth),
-                      ],
+                // Stats Grid (2x2)
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 16,
+                  mainAxisSpacing: 16,
+                  childAspectRatio: 1.5,
+                  children: [
+                    _buildGridStat(
+                      label: 'Success Rate',
+                      value: '$successRate%',
+                      icon: Icons.pie_chart_outline,
+                      baseWidth: baseWidth,
                     ),
-                  ),
-
-                SizedBox(height: size.height * 0.02),
-
-                // Per-app breakdown
-                if (today.perAppCounts.isNotEmpty)
-                  Container(
-                    padding: EdgeInsets.all(baseWidth * 0.05),
-                    decoration: AppTheme.cardDecoration,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'By App',
-                          style: TextStyle(
-                            fontSize: baseWidth * 0.042,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.softBlack,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ...today.perAppCounts.entries.map(
-                          (e) => _buildStatRow(e.key, e.value, baseWidth),
-                        ),
-                      ],
+                    _buildGridStat(
+                      label: 'Current Streak',
+                      value: '${appState.mindfulDaysStreak} Days',
+                      icon: Icons.local_fire_department_outlined,
+                      baseWidth: baseWidth,
+                      isAccent: true, // Color highlight for streak
                     ),
-                  ),
-
-                // Peak hour
-                if (today.peakHour >= 0)
-                  Padding(
-                    padding: EdgeInsets.only(top: size.height * 0.015),
-                    child: Container(
-                      padding: EdgeInsets.all(baseWidth * 0.05),
-                      decoration: AppTheme.cardDecoration,
-                      child: Row(
-                        children: [
-                          Text(
-                            '⏰ Peak usage hour',
-                            style: TextStyle(
-                              fontSize: baseWidth * 0.038,
-                              color: AppTheme.softBlack.withValues(alpha: 0.87),
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            _formatHour(today.peakHour),
-                            style: TextStyle(
-                              fontSize: baseWidth * 0.038,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.softBlack,
-                            ),
-                          ),
-                        ],
-                      ),
+                    _buildGridStat(
+                      label: 'Proceeded',
+                      value: today.proceededCount.toString(),
+                      icon: Icons.login_outlined, // Entered app
+                      baseWidth: baseWidth,
                     ),
-                  ),
+                    _buildGridStat(
+                      label: 'Peak Hour',
+                      value: _formatHour(today.peakHour),
+                      icon: Icons.access_time,
+                      baseWidth: baseWidth,
+                    ),
+                  ],
+                ),
 
                 SizedBox(height: size.height * 0.03),
 
-                // Action buttons
+                // Weekly Activity Section
+                Text(
+                  'Weekly Activity',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontSize: baseWidth * 0.05,
+                      ),
+                ),
+                SizedBox(height: size.height * 0.015),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                  decoration: AppTheme.cardDecoration,
+                  child: _buildWeeklyBars(appState, baseWidth),
+                ),
+
+                SizedBox(height: size.height * 0.03),
+
+                // Protected Apps Button
                 ElevatedButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
                         builder: (_) => const ProtectedAppsScreen()),
                   ),
-                  child: const Text('Protected Apps'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.surfaceWhite, // Inverted style
+                    foregroundColor: AppTheme.softBlack,
+                    side: const BorderSide(
+                        color: AppTheme.softBlack, width: 1.5),
+                    elevation: 0,
                   ),
-                  child: const Text('Settings'),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.apps),
+                      SizedBox(width: 8),
+                      Text('Manage Protected Apps'),
+                    ],
+                  ),
                 ),
-
-                SizedBox(height: size.height * 0.02),
               ],
             ),
           ),
@@ -266,34 +268,116 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       ),
     );
   }
+
+  Widget _buildGridStat({
+    required String label,
+    required String value,
+    required IconData icon,
+    required double baseWidth,
+    bool isAccent = false,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: isAccent
+            ? Border.all(color: AppTheme.softBlack.withValues(alpha: 0.1))
+            : Border.all(color: Colors.transparent),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Icon(icon,
+              size: 20,
+              color: AppTheme.softBlack.withValues(alpha: 0.6)),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: baseWidth * 0.05,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.softBlack,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: baseWidth * 0.032,
+                  color: AppTheme.textGray,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildWarningBanner(BuildContext context, double baseWidth) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade200),
+        color: const Color(0xFFFEF2F2), // Light Red
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFFCA5A5)),
       ),
       child: Row(
         children: [
-          Icon(Icons.warning_amber_rounded, color: Colors.red.shade700, size: 22),
-          const SizedBox(width: 10),
+          const Icon(Icons.warning_rounded,
+              color: Color(0xFFDC2626), size: 24),
+          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              'Accessibility Service is disabled. Tap to enable.',
-              style: TextStyle(
-                fontSize: baseWidth * 0.035,
-                color: Colors.red.shade800,
-                fontWeight: FontWeight.w500,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Service Disabled',
+                  style: TextStyle(
+                    fontSize: baseWidth * 0.038,
+                    color: const Color(0xFF991B1B),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  'Enable to pause apps.',
+                  style: TextStyle(
+                    fontSize: baseWidth * 0.032,
+                    color: const Color(0xFFB91C1C),
+                  ),
+                ),
+              ],
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.arrow_forward_ios, size: 16),
-            onPressed: () {
-              context.read<PlatformBridge>().openAccessibilitySettings();
-            },
+          TextButton(
+            onPressed: () =>
+                context.read<PlatformBridge>().openAccessibilitySettings(),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 0),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              'Enable',
+              style: TextStyle(
+                fontSize: baseWidth * 0.035,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFFDC2626),
+              ),
+            ),
           ),
         ],
       ),
@@ -306,161 +390,61 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         1, (max, s) => s.totalInterceptions > max ? s.totalInterceptions : max);
 
     return SizedBox(
-      height: 80,
+      height: 120, // Taller chart
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: List.generate(stats.length, (i) {
           final s = stats[i];
-          final resistH = maxVal > 0 ? (s.resistedCount / maxVal) * 60 : 0.0;
-          final proceedH =
-              maxVal > 0 ? (s.proceededCount / maxVal) * 60 : 0.0;
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  // Stacked bars: resisted (dark) + proceeded (light)
-                  Container(
-                    height: proceedH,
+          final totalH = maxVal > 0 ? (s.totalInterceptions / maxVal) * 90 : 0.0;
+          final resistRatio =
+              s.totalInterceptions > 0 ? s.resistedCount / s.totalInterceptions : 0.0;
+          
+          final isToday = i == stats.length - 1; // Last item is today
+
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              // Bar
+              Container(
+                width: 12,
+                height: totalH > 0 ? totalH : 4, // Min height
+                decoration: BoxDecoration(
+                  color: isToday ? AppTheme.softBlack : AppTheme.subtleGray,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                alignment: Alignment.bottomCenter,
+                child: FractionallySizedBox(
+                  heightFactor: resistRatio,
+                  child: Container(
                     decoration: BoxDecoration(
-                      color: AppTheme.softBlack.withValues(alpha: 0.15),
-                      borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(3)),
+                      color: AppTheme.softBlack, // Resisted part (solid)
+                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
-                  Container(
-                    height: resistH,
-                    decoration: BoxDecoration(
-                      color: AppTheme.softBlack.withValues(alpha: 0.7),
-                      borderRadius: proceedH == 0
-                          ? const BorderRadius.vertical(
-                              top: Radius.circular(3))
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    DateFormat.E().format(s.date)[0], // First letter of day (M, T, W...)
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      color: AppTheme.softBlack.withValues(alpha: 0.4),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: 12),
+              Text(
+                DateFormat.E().format(s.date)[0],
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                  color: isToday ? AppTheme.softBlack : AppTheme.textGray,
+                ),
+              ),
+            ],
           );
         }),
       ),
     );
   }
 
-  Widget _buildStreakRow(String label, String value, double baseWidth) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: baseWidth * 0.038,
-              color: AppTheme.softBlack.withValues(alpha: 0.7),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: baseWidth * 0.038,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.softBlack,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatRow(String label, int count, double baseWidth) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: baseWidth * 0.036,
-                color: AppTheme.softBlack.withValues(alpha: 0.7),
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          Text(
-            count.toString(),
-            style: TextStyle(
-              fontSize: baseWidth * 0.036,
-              fontWeight: FontWeight.w500,
-              color: AppTheme.softBlack.withValues(alpha: 0.9),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   String _formatHour(int hour) {
-    if (hour == 0) return '12 AM';
-    if (hour < 12) return '$hour AM';
-    if (hour == 12) return '12 PM';
-    return '${hour - 12} PM';
-  }
-}
-
-/// Compact stat tile for the top row.
-class _StatTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final double baseWidth;
-
-  const _StatTile({
-    required this.label,
-    required this.value,
-    required this.baseWidth,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: baseWidth * 0.04,
-        vertical: baseWidth * 0.04,
-      ),
-      decoration: AppTheme.cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: baseWidth * 0.055,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.softBlack,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: baseWidth * 0.032,
-              color: AppTheme.textGray,
-            ),
-          ),
-        ],
-      ),
-    );
+    if (hour < 0) return '--';
+    if (hour == 0) return '12am';
+    if (hour < 12) return '${hour}am';
+    if (hour == 12) return '12pm';
+    return '${hour - 12}pm';
   }
 }

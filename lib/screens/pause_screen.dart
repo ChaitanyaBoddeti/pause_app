@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../app_theme.dart';
 import '../constants/quotes.dart';
+import '../services/platform_bridge.dart';
 import '../state/app_state.dart';
 import 'intent_selection_screen.dart';
 
@@ -127,111 +130,182 @@ class _PauseScreenState extends State<PauseScreen>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final circleMaxSize = size.width * 0.55;
-
+    // Dynamic background gradient
     return PopScope(
-      canPop: true,
+      canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop && _remainingSeconds > 0) {
-          // User pressed back during countdown → counts as resist
+        if (didPop) return;
+        if (_remainingSeconds > 0) {
           _timer?.cancel();
           context.read<AppState>().recordResist(widget.blockedAppPackage);
         }
+        context.read<PlatformBridge>().triggerHome();
       },
       child: Scaffold(
-        backgroundColor: Colors.black,
-        body: SafeArea(
-          child: Stack(
-            children: [
-              // Center: Breathing circle + prompt
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Breathing circle
-                    AnimatedBuilder(
-                      animation: _breathAnimation,
-                      builder: (context, child) {
-                        final scale = _breathAnimation.value;
-                        return Container(
-                          width: circleMaxSize * scale,
-                          height: circleMaxSize * scale,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                Colors.white.withValues(alpha: 0.15),
-                                Colors.white.withValues(alpha: 0.05),
-                                Colors.transparent,
-                              ],
-                              stops: const [0.0, 0.7, 1.0],
-                            ),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              width: 1.5,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-
-                    const SizedBox(height: 32),
-
-                    // Breathing prompt
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 600),
-                      child: Text(
-                        _isInhaling ? 'Breathe in...' : 'Breathe out...',
-                        key: ValueKey(_isInhaling),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.7),
-                          fontSize: 20,
-                          fontWeight: FontWeight.w300,
-                          letterSpacing: 2,
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF0F172A), // Deep Slate
+                Color(0xFF1E293B), // Slaty Gray
+                Color(0xFF000000), // Pure Black
+              ],
+              stops: [0.0, 0.5, 1.0],
+            ),
+          ),
+          child: SafeArea(
+            child: Stack(
+              children: [
+                // Top: Branding
+                Positioned(
+                  top: 24,
+                  left: 0,
+                  right: 0,
+                  child: Column(
+                    children: [
+                      Image.asset(
+                        'assets/logo.png',
+                        width: 36,
+                        height: 36,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '|| Pause',
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(alpha: 0.6),
+                          letterSpacing: 0.5,
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
 
-              // Bottom: Quote + countdown
-              Positioned(
-                left: 32,
-                right: 32,
-                bottom: size.height * 0.08,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Motivational quote
-                    Text(
-                      _quote,
-                      textAlign: TextAlign.center,
+                // Center: Breathing Animation
+                Center(
+                  child: AnimatedBuilder(
+                    animation: _breathAnimation,
+                    builder: (context, child) {
+                      return CustomPaint(
+                        painter: _BreathingPainter(_breathAnimation.value),
+                        size: Size(size.width, size.width),
+                      );
+                    },
+                  ),
+                ),
+
+                // Center Text: Breathe in / out
+                Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 600),
+                    child: Text(
+                      _isInhaling ? 'Inhale' : 'Exhale',
+                      key: ValueKey(_isInhaling),
                       style: AppTheme.quoteTextStyle.copyWith(
                         color: Colors.white.withValues(alpha: 0.9),
-                        fontSize: 18, // Slightly larger for impact
+                        fontSize: 28,
+                        fontWeight: FontWeight.w300,
+                        letterSpacing: 4,
                       ),
                     ),
-
-                    const SizedBox(height: 20),
-
-                    // Small, subtle countdown
-                    Text(
-                      '${_remainingSeconds}s',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.25),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+
+                // Bottom: Quote + Countdown
+                Positioned(
+                  left: 32,
+                  right: 32,
+                  bottom: size.height * 0.08,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Motivational quote
+                      Text(
+                        _quote,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.quoteTextStyle.copyWith(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          fontSize: 16,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+
+                      // Minimalist Countdown
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.1),
+                          ),
+                        ),
+                        child: Text(
+                          '${_remainingSeconds}s',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Custom painter for the multi-layered breathing effect.
+class _BreathingPainter extends CustomPainter {
+  final double animationValue; // 0.6 to 1.0
+
+  _BreathingPainter(this.animationValue);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxRadius = size.width * 0.45; // Match previous size roughly
+
+    // Ensure we have a valid context for drawing
+    final paint = Paint()
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    // Layer 1: Outer glow (faintest, largest)
+    paint.color = Colors.white.withValues(alpha: 0.03);
+    canvas.drawCircle(center, maxRadius * animationValue, paint);
+
+    // Layer 2: Middle ripple
+    paint.color = Colors.white.withValues(alpha: 0.05);
+    canvas.drawCircle(center, maxRadius * animationValue * 0.85, paint);
+
+    // Layer 3: Inner core
+    paint.color = Colors.white.withValues(alpha: 0.1);
+    canvas.drawCircle(center, maxRadius * animationValue * 0.7, paint);
+    
+    // Layer 4: Thin outline
+    final borderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = Colors.white.withValues(alpha: 0.15)
+      ..strokeWidth = 1.0;
+    canvas.drawCircle(center, maxRadius * animationValue, borderPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BreathingPainter oldDelegate) {
+    return oldDelegate.animationValue != animationValue;
   }
 }

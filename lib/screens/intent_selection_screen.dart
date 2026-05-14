@@ -24,12 +24,13 @@ class IntentSelectionScreen extends StatelessWidget {
     final todayStats = appState.todayStats;
 
     return PopScope(
-      canPop: true,
+      canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) {
-          // Pressing back on intent screen also counts as resist
-          appState.recordResist(blockedAppPackage);
-        }
+        if (didPop) return;
+
+        // Pressing back on intent screen also counts as resist
+        appState.recordResist(blockedAppPackage);
+        bridge.triggerHome();
       },
       child: Scaffold(
         body: SafeArea(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 
@@ -5,6 +6,8 @@ import '../models/interception_event.dart';
 import '../models/daily_stats.dart';
 
 /// Manages the SQLite database for interception events and daily stats.
+/// On web (kIsWeb), all methods return empty/default data as sqflite
+/// is not supported in the browser.
 class DatabaseHelper {
   static const _dbName = 'mindful_pause.db';
   static const _dbVersion = 1;
@@ -53,6 +56,7 @@ class DatabaseHelper {
 
   /// Records a new interception event.
   Future<int> insertEvent(InterceptionEvent event) async {
+    if (kIsWeb) return 0;
     final db = await database;
     return db.insert(_tableEvents, event.toMap());
   }
@@ -63,6 +67,7 @@ class DatabaseHelper {
 
   /// Returns aggregated stats for a given date (defaults to today).
   Future<DailyStats> getStatsForDate([DateTime? date]) async {
+    if (kIsWeb) return DailyStats(date: date ?? DateTime.now());
     final db = await database;
     date ??= DateTime.now();
     final startOfDay = DateTime(date.year, date.month, date.day);
@@ -130,6 +135,10 @@ class DatabaseHelper {
 
   /// Returns daily stats for the last [days] days (default 7).
   Future<List<DailyStats>> getWeeklyStats({int days = 7}) async {
+    if (kIsWeb) {
+      final today = DateTime.now();
+      return List.generate(days, (i) => DailyStats(date: today.subtract(Duration(days: days - 1 - i))));
+    }
     final today = DateTime.now();
     final stats = <DailyStats>[];
     for (int i = days - 1; i >= 0; i--) {
@@ -146,6 +155,7 @@ class DatabaseHelper {
   /// Returns the percentage change in total interceptions compared to the
   /// same period [days] ago. Positive = more interceptions (worse).
   Future<double?> getComparisonPercentage({int days = 7}) async {
+    if (kIsWeb) return null;
     final today = DateTime.now();
     final thisWeekStart = today.subtract(Duration(days: days));
     final lastWeekStart = thisWeekStart.subtract(Duration(days: days));
@@ -173,6 +183,7 @@ class DatabaseHelper {
   /// Returns the number of consecutive days (ending today or yesterday)
   /// where the user resisted at least once.
   Future<int> getMindfulDaysStreak() async {
+    if (kIsWeb) return 0;
     final db = await database;
     final today = DateTime.now();
     int streak = 0;
@@ -205,6 +216,7 @@ class DatabaseHelper {
 
   /// Returns the highest single-day resistance count (all-time best).
   Future<int> getAllTimeBestResistCount() async {
+    if (kIsWeb) return 0;
     final db = await database;
     final result = await db.rawQuery('''
       SELECT 

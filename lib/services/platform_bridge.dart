@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 class PlatformBridge {
   static const _channel = MethodChannel('pause_app/launch');
 
+  MethodChannel get methodChannel => _channel;
+
   /// Callback when native pushes a new blocked app (via onNewIntent).
   void Function(String packageName)? onNewBlockedApp;
 
@@ -100,6 +102,15 @@ class PlatformBridge {
   Future<void> openAccessibilitySettings() async {
     try {
       await _channel.invokeMethod('openAccessibilitySettings');
+    } catch (e) {
+      // Non-fatal
+    }
+  }
+
+  /// Triggers the Android Home intent to minimize the app and blocked app.
+  Future<void> triggerHome() async {
+    try {
+      await _channel.invokeMethod('triggerHome');
     } catch (e) {
       // Non-fatal
     }
