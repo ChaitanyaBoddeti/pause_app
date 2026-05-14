@@ -117,14 +117,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> with WidgetsB
                         ),
                       ],
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const SettingsScreen()),
-                      ),
-                      icon: const Icon(Icons.settings_outlined),
-                      color: AppTheme.softBlack,
-                    ),
+                    // Settings icon removed (now in bottom nav)
                   ],
                 ),
                 SizedBox(height: size.height * 0.02),
@@ -255,81 +248,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> with WidgetsB
                   child: _buildWeeklyBars(appState, baseWidth),
                 ),
 
-                SizedBox(height: size.height * 0.03),
-
-                // Insights Section
-                Text(
-                  'Insights',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontSize: baseWidth * 0.05,
-                      ),
-                ),
-                SizedBox(height: size.height * 0.015),
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: AppTheme.cardDecoration,
-                  child: Column(
-                    children: [
-                      _buildInsightRow(
-                        context: context,
-                        icon: Icons.timer_outlined,
-                        title: 'Time Saved Today',
-                        value: '~${today.resistedCount * 5} mins',
-                        baseWidth: baseWidth,
-                      ),
-                      const Divider(height: 32),
-                      _buildInsightRow(
-                        context: context,
-                        icon: Icons.phone_android_outlined,
-                        title: 'Top Distractor',
-                        value: _getTopMapEntry(today.perAppCounts) ?? 'None',
-                        baseWidth: baseWidth,
-                      ),
-                      const Divider(height: 32),
-                      _buildInsightRow(
-                        context: context,
-                        icon: Icons.psychology_outlined,
-                        title: 'Top Reason',
-                        value: _getTopMapEntry(today.intentBreakdown) ?? 'N/A',
-                        baseWidth: baseWidth,
-                      ),
-                      const Divider(height: 32),
-                      _buildInsightRow(
-                        context: context,
-                        icon: Icons.emoji_events_outlined,
-                        title: 'Personal Record',
-                        value: '${appState.allTimeBestResist} resists/day',
-                        baseWidth: baseWidth,
-                        isHighlight: true,
-                      ),
-                    ],
-                  ),
-                ),
-
-                SizedBox(height: size.height * 0.03),
-
-                // Protected Apps Button
-                ElevatedButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const ProtectedAppsScreen()),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.surfaceWhite, // Inverted style
-                    foregroundColor: AppTheme.softBlack,
-                    side: const BorderSide(
-                        color: AppTheme.softBlack, width: 1.5),
-                    elevation: 0,
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.apps),
-                      SizedBox(width: 8),
-                      Text('Manage Protected Apps'),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
@@ -539,59 +457,4 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> with WidgetsB
     return '${hour - 12}pm';
   }
 
-  String? _getTopMapEntry(Map<String, int> map) {
-    if (map.isEmpty) return null;
-    return map.entries.reduce((a, b) => a.value > b.value ? a : b).key;
-  }
-
-  Widget _buildInsightRow({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    required String value,
-    required double baseWidth,
-    bool isHighlight = false,
-  }) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: isHighlight ? AppTheme.softBlack.withValues(alpha: 0.05) : Colors.transparent,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,
-            color: isHighlight ? AppTheme.softBlack : AppTheme.textGray,
-            size: 24,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: baseWidth * 0.035,
-                  color: AppTheme.textGray,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: baseWidth * 0.045,
-                  color: AppTheme.softBlack,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }

@@ -160,11 +160,13 @@ class _ProtectedAppsScreenState extends State<ProtectedAppsScreen> {
                 children: [
                   Row(
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back, color: AppTheme.softBlack),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      const SizedBox(width: 8),
+                      if (!widget.isFromOnboarding && Navigator.canPop(context))
+                        IconButton(
+                          icon: const Icon(Icons.arrow_back, color: AppTheme.softBlack),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      if (!widget.isFromOnboarding && Navigator.canPop(context))
+                        const SizedBox(width: 8),
                       Text(
                         'Protected Apps',
                         style: TextStyle(

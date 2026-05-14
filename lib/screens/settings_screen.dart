@@ -50,11 +50,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back, color: AppTheme.softBlack),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 8),
+                  if (Navigator.canPop(context))
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: AppTheme.softBlack),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  if (Navigator.canPop(context))
+                    const SizedBox(width: 8),
                   Text(
                     'Settings',
                     style: TextStyle(

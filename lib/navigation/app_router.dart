@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/platform_bridge.dart';
 import '../state/app_state.dart';
 import '../screens/onboarding_screen.dart';
-import '../screens/home_dashboard_screen.dart';
+import '../screens/main_scaffold_screen.dart';
 import '../screens/pause_screen.dart';
 
 /// Determines the initial route and handles mid-session navigation
@@ -33,8 +33,8 @@ class AppRouter {
       return PauseScreen(blockedAppPackage: blockedApp);
     }
 
-    // 3. Manual launch → dashboard
-    return const HomeDashboardScreen();
+    // 3. Manual launch → dashboard (now the main scaffold with tabs)
+    return const MainScaffoldScreen();
   }
 
   /// Sets up listeners for native events (blocked app, manual launch).
@@ -58,7 +58,7 @@ class AppRouter {
           // User manually launched the app while an intervention was active
           navigator.pushAndRemoveUntil(
             MaterialPageRoute(
-              builder: (_) => const HomeDashboardScreen(),
+              builder: (_) => const MainScaffoldScreen(),
             ),
             (route) => false,
           );
