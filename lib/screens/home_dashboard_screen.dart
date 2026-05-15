@@ -126,68 +126,68 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> with WidgetsB
                 if (!appState.isAccessibilityEnabled)
                   _buildWarningBanner(context, baseWidth),
 
-                // Hero Card: Today's Resists
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppTheme.softBlack,
-                    borderRadius: BorderRadius.circular(32),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.softBlack.withValues(alpha: 0.2),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
+                // Hero Section
+                Center(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Today\'s Focus',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7),
-                              fontSize: baseWidth * 0.038,
-                              fontWeight: FontWeight.w500,
+                      SizedBox(
+                        width: baseWidth * 0.55,
+                        height: baseWidth * 0.55,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            TweenAnimationBuilder<double>(
+                              tween: Tween<double>(begin: 0, end: total > 0 ? (successRate / 100.0) : 0),
+                              duration: const Duration(milliseconds: 1500),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, value, child) {
+                                return CircularProgressIndicator(
+                                  value: value,
+                                  strokeWidth: 16,
+                                  backgroundColor: AppTheme.subtleGray.withOpacity(0.5),
+                                  color: AppTheme.softBlack,
+                                  strokeCap: StrokeCap.round,
+                                );
+                              },
                             ),
-                          ),
-                          Icon(
-                            Icons.shield_outlined,
-                            color: Colors.white.withValues(alpha: 0.5),
-                            size: 20,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            today.resistedCount.toString(),
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: baseWidth * 0.16, // Big hero number
-                              fontWeight: FontWeight.w700,
-                              height: 1.0,
-                              letterSpacing: -2,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              'interventions\nresisted',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.7),
-                                fontSize: baseWidth * 0.035,
-                                height: 1.2,
+                            Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    today.resistedCount.toString(),
+                                    style: GoogleFonts.inter(
+                                      fontSize: baseWidth * 0.22,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.softBlack,
+                                      height: 1.0,
+                                      letterSpacing: -2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Apps Resisted',
+                                    style: TextStyle(
+                                      fontSize: baseWidth * 0.035,
+                                      color: AppTheme.textGray,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      Text(
+                        _getGreeting(total, successRate),
+                        style: TextStyle(
+                          fontSize: baseWidth * 0.045,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.softBlack.withOpacity(0.8),
+                        ),
                       ),
                     ],
                   ),
@@ -457,4 +457,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> with WidgetsB
     return '${hour - 12}pm';
   }
 
+  String _getGreeting(int total, int successRate) {
+    if (total == 0) {
+      return 'Ready for a mindful day?';
+    } else if (successRate >= 80) {
+      return 'You are crushing it today! 🔥';
+    } else if (successRate >= 50) {
+      return 'Doing great, stay mindful. 🌱';
+    } else {
+      return 'Stay strong, take a breath. 🍃';
+    }
+  }
 }

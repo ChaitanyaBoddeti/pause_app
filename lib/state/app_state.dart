@@ -24,6 +24,8 @@ class AppState extends ChangeNotifier {
         _prefs = prefs,
         _bridge = bridge;
 
+  DatabaseHelper get db => _db;
+
   // ---------------------------------------------------------------------------
   // Protected Apps
   // ---------------------------------------------------------------------------

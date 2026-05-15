@@ -130,6 +130,80 @@ class DatabaseHelper {
   }
 
   // ---------------------------------------------------------------------------
+  // Date Range Stats
+  // ---------------------------------------------------------------------------
+
+  /// Returns aggregated stats for a specific date range [start, end).
+  Future<DailyStats> getStatsForDateRange(DateTime start, DateTime end) async {
+    if (kIsWeb) return DailyStats(date: start);
+    final db = await database;
+
+    final rows = await db.query(
+      _tableEvents,
+      where: 'timestamp >= ? AND timestamp < ?',
+      whereArgs: [
+        start.millisecondsSinceEpoch,
+        end.millisecondsSinceEpoch,
+      ],
+    );
+
+    if (rows.isEmpty) {
+      return DailyStats(date: start);
+    }
+
+    int resisted = 0;
+    int proceeded = 0;
+    final intentBreakdown = <String, int>{};
+    final perAppCounts = <String, int>{};
+    final hourCounts = <int, int>{};
+
+    for (final row in rows) {
+      final event = InterceptionEvent.fromMap(row);
+      if (event.wasResisted) {
+        resisted++;
+      } else {
+        proceeded++;
+        if (event.intentReason != null) {
+          intentBreakdown[event.intentReason!] =
+              (intentBreakdown[event.intentReason!] ?? 0) + 1;
+        }
+      }
+      perAppCounts[event.appDisplayName] =
+          (perAppCounts[event.appDisplayName] ?? 0) + 1;
+      final hour = event.timestamp.hour;
+      hourCounts[hour] = (hourCounts[hour] ?? 0) + 1;
+    }
+
+    // Find peak hour
+    int peakHour = -1;
+    int peakCount = 0;
+    hourCounts.forEach((hour, count) {
+      if (count > peakCount) {
+        peakCount = count;
+        peakHour = hour;
+      }
+    });
+
+    return DailyStats(
+      date: start,
+      resistedCount: resisted,
+      proceededCount: proceeded,
+      intentBreakdown: intentBreakdown,
+      perAppCounts: perAppCounts,
+      peakHour: peakHour,
+    );
+  }
+
+  /// Returns aggregated stats for the past [days] days (including today).
+  /// If days=1, it's just today. If days=7, it's today + 6 previous days.
+  Future<DailyStats> getStatsForPastDays(int days) async {
+    final today = DateTime.now();
+    final endOfDay = DateTime(today.year, today.month, today.day).add(const Duration(days: 1));
+    final startOfDay = DateTime(today.year, today.month, today.day).subtract(Duration(days: days - 1));
+    return getStatsForDateRange(startOfDay, endOfDay);
+  }
+
+  // ---------------------------------------------------------------------------
   // Weekly Stats (last 7 days)
   // ---------------------------------------------------------------------------
 
