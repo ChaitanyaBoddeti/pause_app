@@ -7,6 +7,7 @@ import 'insights_screen.dart';
 import 'protected_apps_screen.dart';
 import 'settings_screen.dart';
 
+/// Primary app shell. Today is the default; management screens stay one tap away.
 class MainScaffoldScreen extends StatefulWidget {
   const MainScaffoldScreen({super.key});
 
@@ -17,11 +18,11 @@ class MainScaffoldScreen extends StatefulWidget {
 class _MainScaffoldScreenState extends State<MainScaffoldScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = [
-    const HomeDashboardScreen(),
-    const InsightsScreen(),
-    const ProtectedAppsScreen(),
-    const SettingsScreen(),
+  static const List<Widget> _screens = [
+    HomeDashboardScreen(),
+    InsightsScreen(),
+    ProtectedAppsScreen(),
+    SettingsScreen(),
   ];
 
   @override
@@ -30,65 +31,38 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen> {
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
-        systemNavigationBarColor: AppTheme.offWhite,
+        systemNavigationBarColor: AppTheme.surface,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppTheme.offWhite,
-        body: IndexedStack(
-          index: _currentIndex,
-          children: _screens,
-        ),
-        bottomNavigationBar: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 20,
-                offset: const Offset(0, -5),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            child: BottomNavigationBar(
-              currentIndex: _currentIndex,
-              onTap: (index) {
-                setState(() {
-                  _currentIndex = index;
-                });
-              },
-              type: BottomNavigationBarType.fixed,
-              backgroundColor: Colors.white,
-              elevation: 0,
-              selectedItemColor: AppTheme.softBlack,
-              unselectedItemColor: AppTheme.textGray.withOpacity(0.5),
-              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
-              items: const [
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.dashboard_outlined),
-                  activeIcon: Icon(Icons.dashboard_rounded),
-                  label: 'Today',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.analytics_outlined),
-                  activeIcon: Icon(Icons.analytics_rounded),
-                  label: 'Insights',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.apps_outlined),
-                  activeIcon: Icon(Icons.apps_rounded),
-                  label: 'Apps',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.settings_outlined),
-                  activeIcon: Icon(Icons.settings_rounded),
-                  label: 'Settings',
-                ),
-              ],
+        backgroundColor: AppTheme.canvas,
+        body: IndexedStack(index: _currentIndex, children: _screens),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (index) =>
+              setState(() => _currentIndex = index),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.today_outlined),
+              selectedIcon: Icon(Icons.today_rounded),
+              label: 'Today',
             ),
-          ),
+            NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights_rounded),
+              label: 'Insights',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.grid_view_outlined),
+              selectedIcon: Icon(Icons.grid_view_rounded),
+              label: 'Apps',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.tune_outlined),
+              selectedIcon: Icon(Icons.tune_rounded),
+              label: 'Settings',
+            ),
+          ],
         ),
       ),
     );
