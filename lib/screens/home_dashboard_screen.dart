@@ -322,7 +322,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                     ),
                     alignment: Alignment.bottomCenter,
                     child: FractionallySizedBox(
-                      heightFactor: ratio.clamp(0.0, 1.0),
+                      heightFactor: ratio.clamp(0.0, 1.0).toDouble(),
                       child: Container(
                         decoration: BoxDecoration(
                           color: isToday ? AppTheme.sageDark : AppTheme.sage,
