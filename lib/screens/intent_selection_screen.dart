@@ -5,21 +5,19 @@ import '../app_theme.dart';
 import '../services/platform_bridge.dart';
 import '../state/app_state.dart';
 
-/// Screen where the user selects their intent for opening the app.
-///
-/// Shows today's stats and intent breakdown. After selection,
-/// records the event, starts the cooldown, and auto-opens the blocked app.
+/// A quick, non-judgmental choice before opening a protected app.
 class IntentSelectionScreen extends StatefulWidget {
   final String blockedAppPackage;
-
   const IntentSelectionScreen({super.key, required this.blockedAppPackage});
 
   @override
   State<IntentSelectionScreen> createState() => _IntentSelectionScreenState();
 }
 
-class _IntentSelectionScreenState extends State<IntentSelectionScreen> with WidgetsBindingObserver {
+class _IntentSelectionScreenState extends State<IntentSelectionScreen>
+    with WidgetsBindingObserver {
   bool _hasResponded = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -37,9 +35,7 @@ class _IntentSelectionScreenState extends State<IntentSelectionScreen> with Widg
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused && !_hasResponded) {
       _hasResponded = true;
-      if (mounted) {
-        context.read<AppState>().recordResist(widget.blockedAppPackage);
-      }
+      if (mounted) context.read<AppState>().recordResist(widget.blockedAppPackage);
     }
   }
 
@@ -47,16 +43,13 @@ class _IntentSelectionScreenState extends State<IntentSelectionScreen> with Widg
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final bridge = context.read<PlatformBridge>();
-    final size = MediaQuery.of(context).size;
-    final baseWidth = size.width.clamp(320.0, 600.0);
     final reasons = appState.allReasons;
-    final todayStats = appState.todayStats;
+    final today = appState.todayStats;
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-
         if (!_hasResponded) {
           _hasResponded = true;
           appState.recordResist(widget.blockedAppPackage);
@@ -64,168 +57,148 @@ class _IntentSelectionScreenState extends State<IntentSelectionScreen> with Widg
         bridge.triggerHome();
       },
       child: Scaffold(
+        backgroundColor: AppTheme.canvas,
         body: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: baseWidth * 0.08,
-              vertical: size.height * 0.04,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Title
-                Text(
-                  'Why are you opening\nthis app?',
-                  style: TextStyle(
-                    fontSize: baseWidth * 0.07,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.softBlack.withValues(alpha: 0.9),
-                    height: 1.2,
-                  ),
-                ),
-
-                SizedBox(height: size.height * 0.04),
-
-                // Intent buttons
-                ...reasons.map((reason) => Padding(
-                      padding: EdgeInsets.only(bottom: baseWidth * 0.03),
-                      child: SizedBox(
-                        height: 54,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppTheme.softBlack.withValues(alpha: 0.87),
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          onPressed: () => _onReasonSelected(
-                            context,
-                            reason,
-                            appState,
-                            bridge,
-                          ),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              reason,
-                              style: TextStyle(
-                                fontSize: baseWidth * 0.042,
-                                fontWeight: FontWeight.w500,
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppTheme.sageTint,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.spa_outlined, color: AppTheme.sageDark),
+                      ),
+                    ),
+                    const SizedBox(height: 30),
+                    Text('A moment to choose.',
+                        style: Theme.of(context).textTheme.headlineLarge),
+                    const SizedBox(height: 8),
+                    Text('What would you like to do in this app?',
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: AppTheme.mutedInk,
+                            )),
+                    const SizedBox(height: 26),
+                    ...reasons.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final reason = entry.value;
+                      final icons = [
+                        Icons.search_rounded,
+                        Icons.chat_bubble_outline_rounded,
+                        Icons.play_circle_outline_rounded,
+                        Icons.work_outline_rounded,
+                        Icons.more_horiz_rounded,
+                      ];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Material(
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: _isSaving
+                                ? null
+                                : () => _onReasonSelected(context, reason, appState, bridge),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 66),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: AppTheme.border),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.surfaceMuted,
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                    child: Icon(icons[index % icons.length],
+                                        color: AppTheme.sageDark, size: 20),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(reason,
+                                        style: Theme.of(context).textTheme.titleMedium),
+                                  ),
+                                  const Icon(Icons.arrow_forward_rounded,
+                                      size: 18, color: AppTheme.mutedInk),
+                                ],
                               ),
                             ),
                           ),
                         ),
+                      );
+                    }),
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.all(17),
+                      decoration: BoxDecoration(
+                        color: AppTheme.sageTint,
+                        borderRadius: BorderRadius.circular(18),
                       ),
-                    )),
-
-                SizedBox(height: size.height * 0.03),
-
-                // Today's stats
-                Container(
-                  padding: EdgeInsets.all(baseWidth * 0.05),
-                  decoration: AppTheme.cardDecoration,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Today',
-                        style: TextStyle(
-                          fontSize: baseWidth * 0.042,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.softBlack.withValues(alpha: 0.8),
-                        ),
-                      ),
-                      SizedBox(height: size.height * 0.01),
-                      _buildStatRow('Resisted', todayStats.resistedCount,
-                          baseWidth),
-                      _buildStatRow('Proceeded', todayStats.proceededCount,
-                          baseWidth),
-                      if (todayStats.intentBreakdown.isNotEmpty) ...[
-                        const Divider(height: 16),
-                        ...todayStats.intentBreakdown.entries.map(
-                          (e) => _buildStatRow(e.key, e.value, baseWidth),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                const Spacer(),
-
-                // Resistance streak motivation
-                if (todayStats.resistedCount > 0)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: size.height * 0.02),
-                    child: Text(
-                      'You\'ve resisted ${todayStats.resistedCount} time${todayStats.resistedCount == 1 ? '' : 's'} today 💪',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppTheme.softBlack.withValues(alpha: 0.5),
-                        fontSize: baseWidth * 0.038,
-                        height: 1.4,
+                      child: Row(
+                        children: [
+                          const Icon(Icons.favorite_border_rounded, color: AppTheme.sageDark),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              today.resistedCount == 0
+                                  ? 'There’s no perfect choice here. Just make it an intentional one.'
+                                  : 'You’ve already paused ${today.resistedCount} ${today.resistedCount == 1 ? 'time' : 'times'} today. That counts.',
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: AppTheme.ink,
+                                  ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-              ],
-            ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                child: TextButton(
+                  onPressed: _isSaving
+                      ? null
+                      : () {
+                          _hasResponded = true;
+                          appState.recordResist(widget.blockedAppPackage);
+                          bridge.triggerHome();
+                        },
+                  child: const Text('I’m done for now · Return to home'),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  void _onReasonSelected(
+  Future<void> _onReasonSelected(
     BuildContext context,
     String reason,
     AppState appState,
     PlatformBridge bridge,
   ) async {
+    if (_isSaving || _hasResponded) return;
+    setState(() => _isSaving = true);
     _hasResponded = true;
-
-    // 1. Record the interception event
     await appState.recordProceeded(widget.blockedAppPackage, reason);
-
-    // 2. Set cooldown on native side BEFORE opening the app
     await bridge.markAppAllowed(widget.blockedAppPackage);
-
-    // 3. Close this screen
-    if (context.mounted) {
-      Navigator.of(context).pop();
-    }
-
-    // 4. Open the blocked app
+    if (!mounted) return;
+    Navigator.of(context).pop();
     await bridge.openApp(widget.blockedAppPackage);
-  }
-
-  Widget _buildStatRow(String label, int count, double baseWidth) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: baseWidth * 0.015),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: baseWidth * 0.038,
-                color: AppTheme.softBlack.withValues(alpha: 0.7),
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          Text(
-            count.toString(),
-            style: TextStyle(
-              fontSize: baseWidth * 0.038,
-              fontWeight: FontWeight.w500,
-              color: AppTheme.softBlack.withValues(alpha: 0.9),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
